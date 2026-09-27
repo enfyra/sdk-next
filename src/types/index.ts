@@ -4,6 +4,7 @@ export interface EnfyraNextConfigOptions {
   appUrl?: string
   routePrefix?: string
   realtime?: boolean
+  proxyTimeout?: number
 }
 
 export type NextConfigInput =

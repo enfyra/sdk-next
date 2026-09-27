@@ -3,12 +3,14 @@ import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 const DEFAULT_ROUTE_PREFIX = '/api/enfyra'
+const DEFAULT_PROXY_TIMEOUT = 300_000
 const RESERVED_ENV_KEY = 'ENFYRA_ROUTE_PREFIX'
 
 export interface ResolvedConfig {
   appUrl: string
   routePrefix: string
   realtime: boolean
+  proxyTimeout: number
 }
 
 export function resolveAppUrl(options?: EnfyraNextConfigOptions): string {
@@ -61,11 +63,22 @@ export function resolveRoutePrefix(options?: EnfyraNextConfigOptions): string {
   return prefix.replace(/\/+$/, '')
 }
 
+export function resolveProxyTimeout(options?: EnfyraNextConfigOptions): number {
+  const value = options?.proxyTimeout ?? DEFAULT_PROXY_TIMEOUT
+  if (!Number.isSafeInteger(value) || value <= 0) {
+    throw new Error(
+      `[@enfyra/sdk-next] proxyTimeout must be a positive safe integer, got "${value}".`,
+    )
+  }
+  return value
+}
+
 export function resolveConfig(options?: EnfyraNextConfigOptions): ResolvedConfig {
   return {
     appUrl: resolveAppUrl(options),
     routePrefix: resolveRoutePrefix(options),
     realtime: options?.realtime ?? false,
+    proxyTimeout: resolveProxyTimeout(options),
   }
 }
 

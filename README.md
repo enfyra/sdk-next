@@ -44,6 +44,7 @@ import { withEnfyra } from '@enfyra/sdk-next'
 
 export default withEnfyra(nextConfig, {
   routePrefix: '/api/enfyra',
+  proxyTimeout: 650_000,
 })
 ```
 
@@ -101,6 +102,9 @@ export async function loginAction(formData: FormData) {
 | `appUrl` | `ENFYRA_APP_URL` env | Enfyra server origin URL |
 | `routePrefix` | `/api/enfyra` | Browser-facing proxy prefix |
 | `realtime` | `false` | Add Socket.IO rewrite rule |
+| `proxyTimeout` | `300000` | Maximum upstream socket inactivity in milliseconds for Next.js external rewrites |
+
+`proxyTimeout` applies while waiting for response headers and between response body chunks. It is not a total request deadline. The SDK preserves an existing `experimental.proxyTimeout` when this option is omitted.
 
 ## Requirements
 

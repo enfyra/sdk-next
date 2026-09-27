@@ -34,8 +34,16 @@ function applyEnfyra(base: NextConfig, options?: EnfyraNextConfigOptions): NextC
 
   const browserPrefix = `${base.basePath ?? ''}${config.routePrefix}`
 
+  const proxyTimeout = options?.proxyTimeout === undefined
+    ? base.experimental?.proxyTimeout ?? config.proxyTimeout
+    : config.proxyTimeout
+
   return {
     ...base,
+    experimental: {
+      ...base.experimental,
+      proxyTimeout,
+    },
     env: {
       ...base.env,
       [RESERVED_ENV_KEY]: browserPrefix,

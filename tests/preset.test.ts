@@ -125,6 +125,44 @@ describe('withEnfyra', () => {
     expect(rewrites.beforeFiles[0].source).toBe('/proxy/enfyra/:path*')
   })
 
+  it('defaults the external rewrite timeout to five minutes', () => {
+    const wrapped = withEnfyra({}) as NextConfig
+    expect(wrapped.experimental?.proxyTimeout).toBe(300_000)
+  })
+
+  it('allows proxyTimeout through withEnfyra options', () => {
+    const wrapped = withEnfyra({}, { proxyTimeout: 650_000 }) as NextConfig
+    expect(wrapped.experimental?.proxyTimeout).toBe(650_000)
+  })
+
+  it('preserves existing experimental fields', () => {
+    const wrapped = withEnfyra({
+      experimental: {
+        optimizePackageImports: ['example-package'],
+      },
+    }) as NextConfig
+
+    expect(wrapped.experimental?.optimizePackageImports).toEqual(['example-package'])
+    expect(wrapped.experimental?.proxyTimeout).toBe(300_000)
+  })
+
+  it('preserves an existing Next proxy timeout when the SDK option is omitted', () => {
+    const wrapped = withEnfyra({
+      experimental: { proxyTimeout: 90_000 },
+    }) as NextConfig
+
+    expect(wrapped.experimental?.proxyTimeout).toBe(90_000)
+  })
+
+  it('uses the explicit SDK option instead of an existing Next proxy timeout', () => {
+    const wrapped = withEnfyra(
+      { experimental: { proxyTimeout: 90_000 } },
+      { proxyTimeout: 650_000 },
+    ) as NextConfig
+
+    expect(wrapped.experimental?.proxyTimeout).toBe(650_000)
+  })
+
   it('realtime adds socket.io rule before HTTP rule', async () => {
     const wrapped = withEnfyra({}, { appUrl: 'http://localhost:3000', realtime: true }) as NextConfig
     const rewrites = await (wrapped.rewrites as () => Promise<{ beforeFiles: Array<{ source: string; destination: string }> }>)()

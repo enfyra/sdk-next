@@ -6,6 +6,7 @@ const baseConfig: ResolvedConfig = {
   appUrl: 'http://localhost:3000',
   routePrefix: '/api/enfyra',
   realtime: false,
+  proxyTimeout: 300_000,
 }
 
 describe('buildRewriteRules', () => {

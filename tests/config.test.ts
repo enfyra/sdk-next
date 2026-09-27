@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import {
   resolveAppUrl,
   resolveRoutePrefix,
+  resolveProxyTimeout,
   resolveConfig,
   assertNoStaticExport,
   assertNoEnvCollision,
@@ -74,23 +75,48 @@ describe('resolveRoutePrefix', () => {
   })
 })
 
+describe('resolveProxyTimeout', () => {
+  it('defaults to five minutes', () => {
+    expect(resolveProxyTimeout()).toBe(300_000)
+  })
+
+  it('accepts a positive safe integer', () => {
+    expect(resolveProxyTimeout({ proxyTimeout: 650_000 })).toBe(650_000)
+  })
+
+  it.each([0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1])(
+    'rejects unsupported value %s',
+    (proxyTimeout) => {
+      expect(() => resolveProxyTimeout({ proxyTimeout })).toThrow(
+        'proxyTimeout must be a positive safe integer',
+      )
+    },
+  )
+})
+
 describe('resolveConfig', () => {
   beforeEach(() => {
     delete process.env.ENFYRA_APP_URL
   })
 
   it('resolves full config', () => {
-    const config = resolveConfig({ appUrl: 'http://localhost:3000', realtime: true })
+    const config = resolveConfig({
+      appUrl: 'http://localhost:3000',
+      realtime: true,
+      proxyTimeout: 650_000,
+    })
     expect(config).toEqual({
       appUrl: 'http://localhost:3000',
       routePrefix: '/api/enfyra',
       realtime: true,
+      proxyTimeout: 650_000,
     })
   })
 
-  it('defaults realtime to false', () => {
+  it('uses stable defaults', () => {
     const config = resolveConfig({ appUrl: 'http://localhost:3000' })
     expect(config.realtime).toBe(false)
+    expect(config.proxyTimeout).toBe(300_000)
   })
 })
 
