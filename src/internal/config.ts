@@ -1,17 +1,11 @@
-import type { EnfyraNextConfigOptions } from '../types'
+import type { EnfyraNextConfigOptions, ResolvedConfig } from '../types'
+export type { ResolvedConfig } from '../types'
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 const DEFAULT_ROUTE_PREFIX = '/api/enfyra'
 const DEFAULT_PROXY_TIMEOUT = 300_000
 const RESERVED_ENV_KEY = 'ENFYRA_ROUTE_PREFIX'
-
-export interface ResolvedConfig {
-  appUrl: string
-  routePrefix: string
-  realtime: boolean
-  proxyTimeout: number
-}
 
 export function resolveAppUrl(options?: EnfyraNextConfigOptions): string {
   const explicit = options?.appUrl
@@ -73,7 +67,9 @@ export function resolveProxyTimeout(options?: EnfyraNextConfigOptions): number {
   return value
 }
 
-export function resolveConfig(options?: EnfyraNextConfigOptions): ResolvedConfig {
+export function resolveConfig(
+  options?: EnfyraNextConfigOptions,
+): ResolvedConfig {
   return {
     appUrl: resolveAppUrl(options),
     routePrefix: resolveRoutePrefix(options),
@@ -106,13 +102,13 @@ export function assertNoRouteCollision(routePrefix: string): void {
   if (existsSync(appRouterPath)) {
     throw new Error(
       `[@enfyra/sdk-next] Route collision: directory "app${routePrefix}" already exists. ` +
-      `The SDK owns this prefix for its proxy rewrite. Move your route handler or set a different routePrefix.`,
+        `The SDK owns this prefix for its proxy rewrite. Move your route handler or set a different routePrefix.`,
     )
   }
   if (existsSync(pagesRouterPath)) {
     throw new Error(
       `[@enfyra/sdk-next] Route collision: directory "pages${routePrefix}" already exists. ` +
-      `The SDK owns this prefix for its proxy rewrite. Move your route handler or set a different routePrefix.`,
+        `The SDK owns this prefix for its proxy rewrite. Move your route handler or set a different routePrefix.`,
     )
   }
 }

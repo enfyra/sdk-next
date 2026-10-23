@@ -1,9 +1,16 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import type { EnfyraClient, LoginCredentials, AuthLoginResult, UserInfo, RequestStatus } from '@enfyra/sdk-core'
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react'
+import type { EnfyraClient } from '@enfyra/sdk-core'
 import { getBrowserClient, getAuthStore } from './internal/browser-runtime'
-import type { AuthStore } from './internal/browser-runtime'
+import type { AuthStore, UseAuthReturn } from './types'
+export type { UseAuthReturn } from './types'
 
 export function useEnfyra(): EnfyraClient {
   return getBrowserClient()
@@ -20,21 +27,7 @@ function useAuthStoreSelector<T>(selector: (state: AuthStore) => T): T {
   )
 }
 
-export interface UseAuthReturn {
-  user: UserInfo | null
-  isAuthenticated: boolean
-  pending: boolean
-  status: RequestStatus | null
-  error: Error | null
-  login: (credentials: LoginCredentials) => Promise<AuthLoginResult | null>
-  logout: () => Promise<void>
-  refresh: () => Promise<UserInfo | null>
-}
-
 export function useAuth(): UseAuthReturn {
-  const client = useEnfyra()
-  const store = getAuthStore()
-
   const user = useAuthStoreSelector((s) => s.user)
   const isAuthenticated = useAuthStoreSelector((s) => s.isAuthenticated)
   const pending = useAuthStoreSelector((s) => s.pending)
@@ -51,28 +44,19 @@ export function useAuth(): UseAuthReturn {
     }
   }, [refresh])
 
-  const login = useCallback(async (credentials: LoginCredentials): Promise<AuthLoginResult | null> => {
-    store.getState().setPending(true, 'pending')
-    store.getState().setError(null)
-    try {
-      const result = await client.auth.login(credentials)
-      await store.getState().refresh()
-      return result
-    } catch (err) {
-      const e = err instanceof Error ? err : new Error('Login failed')
-      store.getState().setError(e)
-      store.getState().setPending(false, 'error')
-      return null
-    }
-  }, [client, store])
+  const login = useAuthStoreSelector((s) => s.login)
+  const logout = useAuthStoreSelector((s) => s.logout)
 
-  const logout = useCallback(async (): Promise<void> => {
-    await client.auth.logout()
-    store.getState().setUser(null)
-    store.getState().setPending(false, null)
-  }, [client, store])
-
-  return { user, isAuthenticated, pending, status, error, login, logout, refresh }
+  return {
+    user,
+    isAuthenticated,
+    pending,
+    status,
+    error,
+    login,
+    logout,
+    refresh,
+  }
 }
 
 export interface UseQueryReturn<T> {
@@ -123,26 +107,34 @@ export function useMutation<T, V = void>(
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<Error | null>(null)
 
-  const execute = useCallback(async (variables: V): Promise<T | null> => {
-    setPending(true)
-    setError(null)
-    try {
-      const result = await mutator(variables)
-      setData(result)
-      return result
-    } catch (err) {
-      setError(err instanceof Error ? err : new Error('Mutation failed'))
-      return null
-    } finally {
-      setPending(false)
-    }
-  }, [mutator])
+  const execute = useCallback(
+    async (variables: V): Promise<T | null> => {
+      setPending(true)
+      setError(null)
+      try {
+        const result = await mutator(variables)
+        setData(result)
+        return result
+      } catch (err) {
+        setError(err instanceof Error ? err : new Error('Mutation failed'))
+        return null
+      } finally {
+        setPending(false)
+      }
+    },
+    [mutator],
+  )
 
   return { data, pending, error, execute }
 }
 
 export interface UseStorageReturn {
-  upload: (params: { file: File; folder?: number | string; title?: string; description?: string }) => Promise<unknown>
+  upload: (params: {
+    file: File
+    folder?: number | string
+    title?: string
+    description?: string
+  }) => Promise<unknown>
   pending: boolean
   error: Error | null
 }
@@ -152,18 +144,26 @@ export function useStorage(): UseStorageReturn {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<Error | null>(null)
 
-  const upload = useCallback(async (params: { file: File; folder?: number | string; title?: string; description?: string }) => {
-    setPending(true)
-    setError(null)
-    try {
-      return await client.storage.upload(params)
-    } catch (err) {
-      setError(err instanceof Error ? err : new Error('Upload failed'))
-      return null
-    } finally {
-      setPending(false)
-    }
-  }, [client])
+  const upload = useCallback(
+    async (params: {
+      file: File
+      folder?: number | string
+      title?: string
+      description?: string
+    }) => {
+      setPending(true)
+      setError(null)
+      try {
+        return await client.storage.upload(params)
+      } catch (err) {
+        setError(err instanceof Error ? err : new Error('Upload failed'))
+        return null
+      } finally {
+        setPending(false)
+      }
+    },
+    [client],
+  )
 
   return { upload, pending, error }
 }

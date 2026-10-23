@@ -87,11 +87,11 @@ import { createServerActionEnfyra } from '@enfyra/sdk-next/server'
 
 export async function loginAction(formData: FormData) {
   const { client, applySetCookies } = await createServerActionEnfyra()
-  const response = await client.post('/auth/login', {
+  const response = await client.post('/login', {
     email: formData.get('email'),
     password: formData.get('password'),
   })
-  applySetCookies(response.headers['set-cookie'] ?? [])
+  applySetCookies(response.headers.getSetCookie())
 }
 ```
 

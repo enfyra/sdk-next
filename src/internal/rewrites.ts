@@ -1,5 +1,9 @@
-import type { EnfyraRewriteRule } from '../types'
-import type { ResolvedConfig } from './config'
+import type {
+  EnfyraRewriteRule,
+  ExistingRewrites,
+  ResolvedConfig,
+} from '../types'
+export type { ExistingRewrites } from '../types'
 
 export function buildRewriteRules(config: ResolvedConfig): EnfyraRewriteRule[] {
   const rules: EnfyraRewriteRule[] = []
@@ -7,7 +11,7 @@ export function buildRewriteRules(config: ResolvedConfig): EnfyraRewriteRule[] {
   if (config.realtime) {
     rules.push({
       source: `${config.routePrefix}/socket.io/:path*`,
-      destination: `${config.appUrl}/socket.io/:path*`,
+      destination: `${config.appUrl}/ws/socket.io/:path*`,
     })
   }
 
@@ -19,18 +23,14 @@ export function buildRewriteRules(config: ResolvedConfig): EnfyraRewriteRule[] {
   return rules
 }
 
-export type ExistingRewrites =
-  | EnfyraRewriteRule[]
-  | {
-      beforeFiles?: EnfyraRewriteRule[]
-      afterFiles?: EnfyraRewriteRule[]
-      fallback?: EnfyraRewriteRule[]
-    }
-
 export async function mergeRewrites(
   existing: ExistingRewrites | (() => Promise<ExistingRewrites>) | undefined,
   enfyraRules: EnfyraRewriteRule[],
-): Promise<{ beforeFiles: EnfyraRewriteRule[]; afterFiles: EnfyraRewriteRule[]; fallback: EnfyraRewriteRule[] }> {
+): Promise<{
+  beforeFiles: EnfyraRewriteRule[]
+  afterFiles: EnfyraRewriteRule[]
+  fallback: EnfyraRewriteRule[]
+}> {
   let resolved: ExistingRewrites | undefined
 
   if (typeof existing === 'function') {
@@ -41,8 +41,8 @@ export async function mergeRewrites(
 
   if (Array.isArray(resolved) || resolved === undefined) {
     return {
-      beforeFiles: [...enfyraRules, ...(resolved ?? [])],
-      afterFiles: [],
+      beforeFiles: enfyraRules,
+      afterFiles: resolved ?? [],
       fallback: [],
     }
   }

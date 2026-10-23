@@ -16,27 +16,39 @@ describe('enfyraPreset (default export)', () => {
   })
 
   it('returns valid NextConfig when called with no args (phase simulation)', () => {
-    const config = enfyraPreset('phase-production-build', { defaultConfig: {} }) as NextConfig
+    const config = enfyraPreset('phase-production-build', {
+      defaultConfig: {},
+    }) as NextConfig
     expect(config).toBeDefined()
     expect(config.env?.[RESERVED_ENV_KEY]).toBe('/api/enfyra')
     expect(typeof config.rewrites).toBe('function')
   })
 
   it('returns valid NextConfig when called as factory with options', () => {
-    const config = enfyraPreset({ appUrl: 'https://my.enfyra.dev' }) as NextConfig
+    const config = enfyraPreset({
+      appUrl: 'https://my.enfyra.dev',
+    }) as NextConfig
     expect(config.env?.[RESERVED_ENV_KEY]).toBe('/api/enfyra')
   })
 
   it('injects browser prefix with basePath', () => {
-    const config = enfyraPreset({ appUrl: 'http://localhost:3000' }) as NextConfig
+    const config = enfyraPreset({
+      appUrl: 'http://localhost:3000',
+    }) as NextConfig
     const withBase = { ...config, basePath: '/app' }
-    const reApplied = withEnfyra(withBase, { appUrl: 'http://localhost:3000' }) as NextConfig
+    const reApplied = withEnfyra(withBase, {
+      appUrl: 'http://localhost:3000',
+    }) as NextConfig
     expect(reApplied.env?.[RESERVED_ENV_KEY]).toBe('/app/api/enfyra')
   })
 
   it('rewrites resolves to beforeFiles with enfyra rules first', async () => {
-    const config = enfyraPreset({ appUrl: 'http://localhost:3000' }) as NextConfig
-    const rewrites = await (config.rewrites as () => Promise<{ beforeFiles: unknown[] }>)()
+    const config = enfyraPreset({
+      appUrl: 'http://localhost:3000',
+    }) as NextConfig
+    const rewrites = await (
+      config.rewrites as () => Promise<{ beforeFiles: unknown[] }>
+    )()
     expect(rewrites.beforeFiles[0]).toEqual({
       source: '/api/enfyra/:path*',
       destination: 'http://localhost:3000/api/:path*',
@@ -44,7 +56,9 @@ describe('enfyraPreset (default export)', () => {
   })
 
   it('throws for output export via withEnfyra', () => {
-    expect(() => withEnfyra({ output: 'export' })).toThrow('output: "export" is not supported')
+    expect(() => withEnfyra({ output: 'export' })).toThrow(
+      'output: "export" is not supported',
+    )
   })
 })
 
@@ -72,34 +86,59 @@ describe('withEnfyra', () => {
   })
 
   it('wraps sync function config', async () => {
-    const fn = (_phase: string, _ctx: { defaultConfig: NextConfig }): NextConfig => ({
+    const fn = (
+      _phase: string,
+      _ctx: { defaultConfig: NextConfig },
+    ): NextConfig => ({
       reactStrictMode: false,
     })
     const wrapped = withEnfyra(fn)
     expect(typeof wrapped).toBe('function')
-    const resolved = await (wrapped as (p: string, c: { defaultConfig: NextConfig }) => Promise<NextConfig>)('phase', { defaultConfig: {} })
+    const resolved = await (
+      wrapped as (
+        p: string,
+        c: { defaultConfig: NextConfig },
+      ) => Promise<NextConfig>
+    )('phase', { defaultConfig: {} })
     expect(resolved.reactStrictMode).toBe(false)
     expect(resolved.env?.[RESERVED_ENV_KEY]).toBe('/api/enfyra')
   })
 
   it('wraps async function config', async () => {
-    const fn = async (_phase: string, _ctx: { defaultConfig: NextConfig }): Promise<NextConfig> => ({
+    const fn = async (
+      _phase: string,
+      _ctx: { defaultConfig: NextConfig },
+    ): Promise<NextConfig> => ({
       poweredByHeader: false,
     })
     const wrapped = withEnfyra(fn)
-    const resolved = await (wrapped as (p: string, c: { defaultConfig: NextConfig }) => Promise<NextConfig>)('phase', { defaultConfig: {} })
+    const resolved = await (
+      wrapped as (
+        p: string,
+        c: { defaultConfig: NextConfig },
+      ) => Promise<NextConfig>
+    )('phase', { defaultConfig: {} })
     expect(resolved.poweredByHeader).toBe(false)
     expect(typeof resolved.rewrites).toBe('function')
   })
 
   it('merges existing array rewrites', async () => {
     const existing: NextConfig = {
-      rewrites: async () => [{ source: '/old/:path*', destination: '/new/:path*' }],
+      rewrites: async () => [
+        { source: '/old/:path*', destination: '/new/:path*' },
+      ],
     }
-    const wrapped = withEnfyra(existing, { appUrl: 'http://localhost:3000' }) as NextConfig
-    const rewrites = await (wrapped.rewrites as () => Promise<{ beforeFiles: Array<{ source: string }> }>)()
+    const wrapped = withEnfyra(existing, {
+      appUrl: 'http://localhost:3000',
+    }) as NextConfig
+    const rewrites = await (
+      wrapped.rewrites as () => Promise<{
+        beforeFiles: Array<{ source: string }>
+        afterFiles: Array<{ source: string }>
+      }>
+    )()
     expect(rewrites.beforeFiles[0].source).toBe('/api/enfyra/:path*')
-    expect(rewrites.beforeFiles[1].source).toBe('/old/:path*')
+    expect(rewrites.afterFiles[0].source).toBe('/old/:path*')
   })
 
   it('merges existing object rewrites preserving afterFiles and fallback', async () => {
@@ -110,8 +149,16 @@ describe('withEnfyra', () => {
         fallback: [{ source: '/fb/:path*', destination: '/fb-dest/:path*' }],
       }),
     }
-    const wrapped = withEnfyra(existing, { appUrl: 'http://localhost:3000' }) as NextConfig
-    const rewrites = await (wrapped.rewrites as () => Promise<{ beforeFiles: Array<{ source: string }>; afterFiles: unknown[]; fallback: unknown[] }>)()
+    const wrapped = withEnfyra(existing, {
+      appUrl: 'http://localhost:3000',
+    }) as NextConfig
+    const rewrites = await (
+      wrapped.rewrites as () => Promise<{
+        beforeFiles: Array<{ source: string }>
+        afterFiles: unknown[]
+        fallback: unknown[]
+      }>
+    )()
     expect(rewrites.beforeFiles[0].source).toBe('/api/enfyra/:path*')
     expect(rewrites.beforeFiles[1].source).toBe('/bf/:path*')
     expect(rewrites.afterFiles).toHaveLength(1)
@@ -119,9 +166,16 @@ describe('withEnfyra', () => {
   })
 
   it('custom routePrefix', async () => {
-    const wrapped = withEnfyra({}, { appUrl: 'http://localhost:3000', routePrefix: '/proxy/enfyra' }) as NextConfig
+    const wrapped = withEnfyra(
+      {},
+      { appUrl: 'http://localhost:3000', routePrefix: '/proxy/enfyra' },
+    ) as NextConfig
     expect(wrapped.env?.[RESERVED_ENV_KEY]).toBe('/proxy/enfyra')
-    const rewrites = await (wrapped.rewrites as () => Promise<{ beforeFiles: Array<{ source: string }> }>)()
+    const rewrites = await (
+      wrapped.rewrites as () => Promise<{
+        beforeFiles: Array<{ source: string }>
+      }>
+    )()
     expect(rewrites.beforeFiles[0].source).toBe('/proxy/enfyra/:path*')
   })
 
@@ -142,7 +196,9 @@ describe('withEnfyra', () => {
       },
     }) as NextConfig
 
-    expect(wrapped.experimental?.optimizePackageImports).toEqual(['example-package'])
+    expect(wrapped.experimental?.optimizePackageImports).toEqual([
+      'example-package',
+    ])
     expect(wrapped.experimental?.proxyTimeout).toBe(300_000)
   })
 
@@ -164,17 +220,26 @@ describe('withEnfyra', () => {
   })
 
   it('realtime adds socket.io rule before HTTP rule', async () => {
-    const wrapped = withEnfyra({}, { appUrl: 'http://localhost:3000', realtime: true }) as NextConfig
-    const rewrites = await (wrapped.rewrites as () => Promise<{ beforeFiles: Array<{ source: string; destination: string }> }>)()
+    const wrapped = withEnfyra(
+      {},
+      { appUrl: 'http://localhost:3000', realtime: true },
+    ) as NextConfig
+    const rewrites = await (
+      wrapped.rewrites as () => Promise<{
+        beforeFiles: Array<{ source: string; destination: string }>
+      }>
+    )()
     expect(rewrites.beforeFiles[0]).toEqual({
       source: '/api/enfyra/socket.io/:path*',
-      destination: 'http://localhost:3000/socket.io/:path*',
+      destination: 'http://localhost:3000/ws/socket.io/:path*',
     })
     expect(rewrites.beforeFiles[1].source).toBe('/api/enfyra/:path*')
   })
 
   it('throws for output export', () => {
-    expect(() => withEnfyra({ output: 'export' })).toThrow('output: "export" is not supported')
+    expect(() => withEnfyra({ output: 'export' })).toThrow(
+      'output: "export" is not supported',
+    )
   })
 
   it('throws when reserved env key already set', () => {

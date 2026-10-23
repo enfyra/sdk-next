@@ -3,7 +3,7 @@ import { headers, cookies } from 'next/headers'
 import type { EnfyraClient } from '@enfyra/sdk-core'
 import { createRequestClient } from './internal/server-client'
 import { parseSetCookieHeaders } from './internal/cookies'
-import type { ParsedSetCookie } from './internal/cookies'
+import type { ParsedSetCookie, ServerActionEnfyra } from './types'
 
 export async function createServerEnfyra(): Promise<EnfyraClient> {
   const headerStore = await headers()
@@ -12,14 +12,10 @@ export async function createServerEnfyra(): Promise<EnfyraClient> {
   return createRequestClient(cookieHeader, authorization)
 }
 
-export interface ServerActionEnfyra {
-  client: EnfyraClient
-  applySetCookies: (setCookieHeaders: string[]) => void
-}
-
 export async function createServerActionEnfyra(): Promise<ServerActionEnfyra> {
   const cookieStore = await cookies()
-  const cookieHeader = cookieStore.getAll()
+  const cookieHeader = cookieStore
+    .getAll()
     .map((c) => `${c.name}=${c.value}`)
     .join('; ')
 
@@ -39,11 +35,6 @@ function applyCookieToStore(
   store: Awaited<ReturnType<typeof cookies>>,
   cookie: ParsedSetCookie,
 ): void {
-  if (cookie.maxAge === 0 || (cookie.expires && cookie.expires.getTime() <= Date.now())) {
-    store.delete(cookie.name)
-    return
-  }
-
   store.set({
     name: cookie.name,
     value: cookie.value,
@@ -54,7 +45,9 @@ function applyCookieToStore(
     httpOnly: cookie.httpOnly,
     secure: cookie.secure,
     sameSite: cookie.sameSite,
+    priority: cookie.priority,
+    partitioned: cookie.partitioned,
   })
 }
 
-export type { ParsedSetCookie }
+export type { ParsedSetCookie, ServerActionEnfyra } from './types'

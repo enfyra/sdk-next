@@ -13,7 +13,10 @@ describe('buildRewriteRules', () => {
   it('builds HTTP proxy rule', () => {
     const rules = buildRewriteRules(baseConfig)
     expect(rules).toEqual([
-      { source: '/api/enfyra/:path*', destination: 'http://localhost:3000/api/:path*' },
+      {
+        source: '/api/enfyra/:path*',
+        destination: 'http://localhost:3000/api/:path*',
+      },
     ])
   })
 
@@ -22,13 +25,16 @@ describe('buildRewriteRules', () => {
     expect(rules).toHaveLength(2)
     expect(rules[0]).toEqual({
       source: '/api/enfyra/socket.io/:path*',
-      destination: 'http://localhost:3000/socket.io/:path*',
+      destination: 'http://localhost:3000/ws/socket.io/:path*',
     })
     expect(rules[1].source).toBe('/api/enfyra/:path*')
   })
 
   it('uses custom route prefix', () => {
-    const rules = buildRewriteRules({ ...baseConfig, routePrefix: '/proxy/enfyra' })
+    const rules = buildRewriteRules({
+      ...baseConfig,
+      routePrefix: '/proxy/enfyra',
+    })
     expect(rules[0].source).toBe('/proxy/enfyra/:path*')
     expect(rules[0].destination).toBe('http://localhost:3000/api/:path*')
   })
@@ -47,7 +53,8 @@ describe('mergeRewrites', () => {
   it('prepends to array rewrites', async () => {
     const existing = [{ source: '/old/:path*', destination: '/new/:path*' }]
     const result = await mergeRewrites(existing, enfyraRules)
-    expect(result.beforeFiles).toEqual([...enfyraRules, ...existing])
+    expect(result.beforeFiles).toEqual(enfyraRules)
+    expect(result.afterFiles).toEqual(existing)
   })
 
   it('prepends to object beforeFiles', async () => {
@@ -57,15 +64,23 @@ describe('mergeRewrites', () => {
       fallback: [{ source: '/e/:path*', destination: '/f/:path*' }],
     }
     const result = await mergeRewrites(existing, enfyraRules)
-    expect(result.beforeFiles).toEqual([...enfyraRules, ...existing.beforeFiles])
+    expect(result.beforeFiles).toEqual([
+      ...enfyraRules,
+      ...existing.beforeFiles,
+    ])
     expect(result.afterFiles).toEqual(existing.afterFiles)
     expect(result.fallback).toEqual(existing.fallback)
   })
 
   it('handles async function rewrites', async () => {
-    const existing = async () => [{ source: '/fn/:path*', destination: '/out/:path*' }]
+    const existing = async () => [
+      { source: '/fn/:path*', destination: '/out/:path*' },
+    ]
     const result = await mergeRewrites(existing, enfyraRules)
-    expect(result.beforeFiles).toEqual([...enfyraRules, { source: '/fn/:path*', destination: '/out/:path*' }])
+    expect(result.beforeFiles).toEqual(enfyraRules)
+    expect(result.afterFiles).toEqual([
+      { source: '/fn/:path*', destination: '/out/:path*' },
+    ])
   })
 
   it('handles async function returning object', async () => {
@@ -73,7 +88,10 @@ describe('mergeRewrites', () => {
       beforeFiles: [{ source: '/x/:path*', destination: '/y/:path*' }],
     })
     const result = await mergeRewrites(existing, enfyraRules)
-    expect(result.beforeFiles).toEqual([...enfyraRules, { source: '/x/:path*', destination: '/y/:path*' }])
+    expect(result.beforeFiles).toEqual([
+      ...enfyraRules,
+      { source: '/x/:path*', destination: '/y/:path*' },
+    ])
     expect(result.afterFiles).toEqual([])
   })
 })

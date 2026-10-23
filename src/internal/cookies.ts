@@ -1,16 +1,5 @@
-export interface ParsedSetCookie {
-  name: string
-  value: string
-  path?: string
-  domain?: string
-  expires?: Date
-  maxAge?: number
-  httpOnly?: boolean
-  secure?: boolean
-  sameSite?: 'strict' | 'lax' | 'none'
-  priority?: 'low' | 'medium' | 'high'
-  partitioned?: boolean
-}
+import type { ParsedSetCookie } from '../types'
+export type { ParsedSetCookie } from '../types'
 
 export function parseSetCookieHeader(header: string): ParsedSetCookie | null {
   const segments = header.split(';')
@@ -32,7 +21,9 @@ export function parseSetCookieHeader(header: string): ParsedSetCookie | null {
     if (!segment) continue
 
     const segEq = segment.indexOf('=')
-    const key = (segEq === -1 ? segment : segment.slice(0, segEq)).trim().toLowerCase()
+    const key = (segEq === -1 ? segment : segment.slice(0, segEq))
+      .trim()
+      .toLowerCase()
     const val = segEq === -1 ? undefined : segment.slice(segEq + 1).trim()
 
     switch (key) {

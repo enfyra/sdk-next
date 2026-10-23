@@ -140,6 +140,26 @@ describe('createServerActionEnfyra', () => {
     )
   })
 
+  it('preserves scope and modern attributes for cookie expiration', async () => {
+    mockCookiesGetAll.mockReturnValue([])
+    const { createServerActionEnfyra } = await import('../src/server')
+    const { applySetCookies } = await createServerActionEnfyra()
+    applySetCookies([
+      'scoped=; Domain=example.invalid; Path=/auth; Max-Age=0; Secure; Partitioned; Priority=High',
+    ])
+    expect(mockCookiesSet).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'scoped',
+        domain: 'example.invalid',
+        path: '/auth',
+        maxAge: 0,
+        secure: true,
+        partitioned: true,
+        priority: 'high',
+      }),
+    )
+  })
+
   it('applySetCookies deletes expired cookies', async () => {
     mockCookiesGetAll.mockReturnValue([])
 
@@ -148,8 +168,15 @@ describe('createServerActionEnfyra', () => {
 
     applySetCookies(['session=; Max-Age=0; Path=/'])
 
-    expect(mockCookiesDelete).toHaveBeenCalledWith('session')
-    expect(mockCookiesSet).not.toHaveBeenCalled()
+    expect(mockCookiesSet).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'session',
+        value: '',
+        maxAge: 0,
+        path: '/',
+      }),
+    )
+    expect(mockCookiesDelete).not.toHaveBeenCalled()
   })
 
   it('applySetCookies deletes cookies with past Expires', async () => {
@@ -160,7 +187,13 @@ describe('createServerActionEnfyra', () => {
 
     applySetCookies(['old=val; Expires=Thu, 01 Jan 2020 00:00:00 GMT; Path=/'])
 
-    expect(mockCookiesDelete).toHaveBeenCalledWith('old')
+    expect(mockCookiesSet).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'old',
+        path: '/',
+        expires: new Date('2020-01-01T00:00:00Z'),
+      }),
+    )
   })
 
   it('handles empty set-cookie array gracefully', async () => {
