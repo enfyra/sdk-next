@@ -14,21 +14,51 @@ export async function createServerEnfyra(): Promise<EnfyraClient> {
 
 export async function createServerActionEnfyra(): Promise<ServerActionEnfyra> {
   const cookieStore = await cookies()
-  const cookieHeader = cookieStore
-    .getAll()
-    .map((c) => `${c.name}=${c.value}`)
-    .join('; ')
+  const cookieMap = new Map<string, string>(
+    cookieStore.getAll().map((c) => [c.name, c.value]),
+  )
+  const formatCookieHeader = () =>
+    Array.from(cookieMap.entries())
+      .map(([name, value]) => `${name}=${value}`)
+      .join('; ')
 
-  const client = createRequestClient(cookieHeader || null, null)
-
+  let client!: EnfyraClient
   const applySetCookies = (setCookieHeaders: string[]) => {
     const parsed = parseSetCookieHeaders(setCookieHeaders)
     for (const cookie of parsed) {
       applyCookieToStore(cookieStore, cookie)
+      if (
+        (cookie.maxAge !== undefined && cookie.maxAge <= 0) ||
+        (cookie.expires && cookie.expires.getTime() <= Date.now()) ||
+        cookie.value === ''
+      ) {
+        cookieMap.delete(cookie.name)
+      } else {
+        cookieMap.set(cookie.name, cookie.value)
+      }
+    }
+    if (client) {
+      const nextHeader = formatCookieHeader()
+      if (nextHeader) client.getHttpClient().setHeader('Cookie', nextHeader)
+      else client.getHttpClient().removeHeader('Cookie')
     }
   }
 
+  client = createRequestClient(formatCookieHeader() || null, null, (response) => {
+    const setCookies = getSetCookieHeaders(response.headers)
+    if (setCookies.length > 0) applySetCookies(setCookies)
+  })
+
   return { client, applySetCookies }
+}
+
+function getSetCookieHeaders(headers: Headers): string[] {
+  const extended = headers as Headers & { getSetCookie?: () => string[] }
+  if (typeof extended.getSetCookie === 'function') {
+    return extended.getSetCookie()
+  }
+  const value = headers.get('set-cookie')
+  return value ? [value] : []
 }
 
 function applyCookieToStore(

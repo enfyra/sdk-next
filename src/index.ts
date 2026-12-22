@@ -4,9 +4,9 @@ import {
   resolveConfig,
   assertNoStaticExport,
   assertNoEnvCollision,
-  assertNoRouteCollision,
   RESERVED_ENV_KEY,
 } from './internal/config'
+import { assertNoRouteCollision } from './internal/route-collision'
 import { buildRewriteRules, mergeRewrites } from './internal/rewrites'
 
 export type { EnfyraNextConfigOptions, NextConfigInput }

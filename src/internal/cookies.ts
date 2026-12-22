@@ -34,10 +34,16 @@ export function parseSetCookieHeader(header: string): ParsedSetCookie | null {
         cookie.domain = val
         break
       case 'expires':
-        if (val) cookie.expires = new Date(val)
+        if (val) {
+          const parsedDate = new Date(val)
+          if (!Number.isNaN(parsedDate.getTime())) cookie.expires = parsedDate
+        }
         break
       case 'max-age':
-        if (val) cookie.maxAge = parseInt(val, 10)
+        if (val && /^-?\d+$/.test(val)) {
+          const parsedMaxAge = Number(val)
+          if (Number.isSafeInteger(parsedMaxAge)) cookie.maxAge = parsedMaxAge
+        }
         break
       case 'httponly':
         cookie.httpOnly = true

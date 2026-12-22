@@ -1,7 +1,5 @@
 import type { EnfyraNextConfigOptions, ResolvedConfig } from '../types'
 export type { ResolvedConfig } from '../types'
-import { existsSync } from 'node:fs'
-import { resolve } from 'node:path'
 
 const DEFAULT_ROUTE_PREFIX = '/api/enfyra'
 const DEFAULT_PROXY_TIMEOUT = 300_000
@@ -90,25 +88,6 @@ export function assertNoEnvCollision(): void {
   if (process.env[RESERVED_ENV_KEY] !== undefined) {
     throw new Error(
       `[@enfyra/sdk-next] Reserved env key "${RESERVED_ENV_KEY}" is already set. Remove it from your environment.`,
-    )
-  }
-}
-
-export function assertNoRouteCollision(routePrefix: string): void {
-  const cwd = process.cwd()
-  const appRouterPath = resolve(cwd, `app${routePrefix}`)
-  const pagesRouterPath = resolve(cwd, `pages${routePrefix}`)
-
-  if (existsSync(appRouterPath)) {
-    throw new Error(
-      `[@enfyra/sdk-next] Route collision: directory "app${routePrefix}" already exists. ` +
-        `The SDK owns this prefix for its proxy rewrite. Move your route handler or set a different routePrefix.`,
-    )
-  }
-  if (existsSync(pagesRouterPath)) {
-    throw new Error(
-      `[@enfyra/sdk-next] Route collision: directory "pages${routePrefix}" already exists. ` +
-        `The SDK owns this prefix for its proxy rewrite. Move your route handler or set a different routePrefix.`,
     )
   }
 }

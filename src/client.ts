@@ -72,22 +72,29 @@ export function useQuery<T>(fetcher: () => Promise<T>): UseQueryReturn<T> {
   const [error, setError] = useState<Error | null>(null)
   const fetcherRef = useRef(fetcher)
   fetcherRef.current = fetcher
+  const generationRef = useRef(0)
 
   const execute = useCallback(async () => {
+    const current = ++generationRef.current
     setPending(true)
     setError(null)
     try {
       const result = await fetcherRef.current()
+      if (current !== generationRef.current) return
       setData(result)
     } catch (err) {
+      if (current !== generationRef.current) return
       setError(err instanceof Error ? err : new Error('Query failed'))
     } finally {
-      setPending(false)
+      if (current === generationRef.current) setPending(false)
     }
   }, [])
 
   useEffect(() => {
     void execute()
+    return () => {
+      generationRef.current++
+    }
   }, [execute])
 
   return { data, pending, error, execute }
@@ -134,6 +141,9 @@ export interface UseStorageReturn {
     folder?: number | string
     title?: string
     description?: string
+    storageConfig?: number | string
+    isPublic?: boolean
+    uploadId?: string
   }) => Promise<unknown>
   pending: boolean
   error: Error | null
@@ -150,6 +160,9 @@ export function useStorage(): UseStorageReturn {
       folder?: number | string
       title?: string
       description?: string
+      storageConfig?: number | string
+      isPublic?: boolean
+      uploadId?: string
     }) => {
       setPending(true)
       setError(null)
